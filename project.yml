@@ -1,0 +1,72 @@
+# XcodeGen spec. Generates NorthEntryPoint.xcodeproj with all dependencies wired up.
+name: NorthEntryPoint
+
+options:
+  bundleIdPrefix: com.northentrypoint
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+packages:
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    from: 2.0.0
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ENABLE_HARDENED_RUNTIME: YES
+    GENERATE_INFOPLIST_FILE: NO
+    DEAD_CODE_STRIPPING: YES
+
+targets:
+  NorthEntryPoint:
+    type: application
+    platform: macOS
+    sources:
+      - path: NorthEntryPoint
+        excludes:
+          - Resources/Info.plist
+          - NorthEntryPoint.entitlements
+    dependencies:
+      - package: KeyboardShortcuts
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.northentrypoint.rama
+        PRODUCT_NAME: North Entry Point
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        INFOPLIST_FILE: NorthEntryPoint/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: NorthEntryPoint/NorthEntryPoint.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        COMBINE_HIDPI_IMAGES: YES
+
+  NorthEntryPointTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: NorthEntryPointTests
+    dependencies:
+      - target: NorthEntryPoint
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/North Entry Point.app/Contents/MacOS/North Entry Point"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  NorthEntryPoint:
+    build:
+      targets:
+        NorthEntryPoint: all
+        NorthEntryPointTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - NorthEntryPointTests
