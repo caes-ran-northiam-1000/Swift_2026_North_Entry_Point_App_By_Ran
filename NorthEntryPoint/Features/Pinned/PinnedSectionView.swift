@@ -11,7 +11,7 @@ struct PinnedSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Pinned")
+            SectionHeader(title: "Pinned", count: viewModel.pinned.count)
 
             if viewModel.pinned.isEmpty {
                 Text("Drop files, folders, or apps here to pin them")

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct RecentsSectionView: View {
@@ -7,7 +8,7 @@ struct RecentsSectionView: View {
         let recents = viewModel.recents
 
         VStack(alignment: .leading, spacing: 4) {
-            SectionHeader(title: "Recent")
+            SectionHeader(title: "Recent", count: viewModel.recents.count)
 
             if recents.isEmpty {
                 Text("Nothing recent yet")
@@ -42,6 +43,13 @@ struct RecentsSectionView: View {
             selected ? Color.accentColor.opacity(0.25) : Color.clear,
             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
         )
+        .overlay(alignment: .leading) {
+            if selected {
+                Rectangle()
+                    .fill(Color.accentColor)
+                    .frame(width: 3)
+            }
+        }
         .contentShape(Rectangle())
         .onTapGesture(count: 1) {
             // Single click: select only
@@ -57,6 +65,11 @@ struct RecentsSectionView: View {
         .contextMenu {
             Button("Open") { viewModel.activate(.recent(url)) }
             Button("Show in Finder") { AppActions.reveal(url) }
+            Button("Pin to Card") { viewModel.pin([url]) }
+            Button("Copy Path") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(url.path, forType: .string)
+            }
         }
     }
 }

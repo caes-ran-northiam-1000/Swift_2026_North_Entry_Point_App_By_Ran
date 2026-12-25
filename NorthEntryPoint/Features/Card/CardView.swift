@@ -4,6 +4,7 @@ struct CardView: View {
     @ObservedObject var viewModel: CardViewModel
     @StateObject private var themeManager = ThemeManager.shared
     @State private var showingSettings = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         SquircleBackground {
@@ -15,7 +16,7 @@ struct CardView: View {
                     Spacer()
 
                     // Workspace dropdown
-                    WorkspaceDropdown(workspaceManager: viewModel.workspaceManager)
+                    WorkspaceDropdown(viewModel: viewModel)
 
                     // Settings button
                     Button {
@@ -40,10 +41,20 @@ struct CardView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 24) {
+                            if let result = viewModel.calculation {
+                                CalculationRowView(result: result, viewModel: viewModel)
+                            }
                             PinnedSectionView(viewModel: viewModel)
                             RunningSectionView(viewModel: viewModel)
                             if viewModel.showRecents {
                                 RecentsSectionView(viewModel: viewModel)
+                            }
+                            if viewModel.items.isEmpty && !viewModel.query.isEmpty {
+                                Text("No matches for \u{201C}\(viewModel.query)\u{201D}")
+                                    .font(.body)
+                                    .foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.top, 40)
                             }
                         }
                         .padding(.vertical, 24)
@@ -51,7 +62,7 @@ struct CardView: View {
                     }
                     .onChange(of: viewModel.selectedIndex) { _, _ in
                         if let item = viewModel.selectedItem {
-                            withAnimation(.easeOut(duration: 0.15)) {
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) {
                                 proxy.scrollTo(item, anchor: .center)
                             }
                         }

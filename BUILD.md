@@ -34,7 +34,7 @@
 
 5. Set your signing identity. Select the NorthEntryPoint target, open
    Signing & Capabilities, choose your Team, and change the bundle identifier
-   from `com.example.NorthEntryPoint` to your own (for example
+   from `com.northentrypoint.rama` to your own (for example
    `com.yourname.NorthEntryPoint`). You can also edit `bundleIdPrefix` and
    `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml` and re-run `xcodegen generate`.
 

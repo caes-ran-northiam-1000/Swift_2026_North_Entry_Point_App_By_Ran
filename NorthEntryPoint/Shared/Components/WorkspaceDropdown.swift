@@ -2,9 +2,15 @@ import SwiftUI
 
 struct WorkspaceDropdown: View {
     @ObservedObject var workspaceManager: WorkspaceManager
+    let viewModel: CardViewModel
     @State private var showingNewWorkspaceAlert = false
     @State private var newWorkspaceName = ""
     @StateObject private var themeManager = ThemeManager.shared
+
+    init(viewModel: CardViewModel) {
+        self.viewModel = viewModel
+        _workspaceManager = ObservedObject(wrappedValue: viewModel.workspaceManager)
+    }
 
     var body: some View {
         Menu {
@@ -49,6 +55,15 @@ struct WorkspaceDropdown: View {
                     Image(systemName: "plus.circle.fill")
                     Text("New workspace")
                 }
+            }
+
+            Divider()
+
+            Button("Export Workspaces…") {
+                WorkspaceTransfer.presentExport(viewModel: viewModel)
+            }
+            Button("Import Workspaces…") {
+                WorkspaceTransfer.presentImport(viewModel: viewModel)
             }
         } label: {
             HStack(spacing: 6) {

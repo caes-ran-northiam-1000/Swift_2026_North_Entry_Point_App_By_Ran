@@ -7,6 +7,7 @@ enum CardItem: Hashable {
     case running(pid_t)
     case window(String)
     case recent(URL)
+    case calculation(String)
 }
 
 @MainActor
@@ -113,7 +114,11 @@ final class CardViewModel: ObservableObject {
 
     /// Flat, ordered list used for keyboard navigation.
     var items: [CardItem] {
-        var list: [CardItem] = pinned.map { .pinned($0.id) }
+        var list: [CardItem] = []
+        if let calculation {
+            list.append(.calculation(calculation))
+        }
+        list += pinned.map { .pinned($0.id) }
         for app in running {
             list.append(.running(app.id))
             list += visibleWindows(for: app).map { .window($0.id) }
@@ -169,6 +174,9 @@ final class CardViewModel: ObservableObject {
             if let window = allWindows.first(where: { $0.id == id }) {
                 WindowListService.raise(window)
             }
+        case .calculation(let result):
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(result, forType: .string)
         case .recent(let url):
             AppActions.open(url)
         }
@@ -192,15 +200,10 @@ final class CardViewModel: ObservableObject {
     // MARK: Pinned actions
 
     func pin(_ urls: [URL]) {
-        let existingIDs = Set(pinnedStore.items.map(\.id))
-        pinnedStore.pin(urls)
-        let newItems = pinnedStore.items.filter { !existingIDs.contains($0.id) }
-
-        // Add new items to current workspace
-        if let currentWorkspace = workspaceManager.currentWorkspace {
-            for item in newItems {
-                workspaceManager.addPinnedItemID(item.id, to: currentWorkspace)
-            }
+        let ids = pinnedStore.pin(urls)
+        guard let currentWorkspace = workspaceManager.currentWorkspace else { return }
+        for id in ids {
+            workspaceManager.addPinnedItemID(id, to: currentWorkspace)
         }
     }
 
@@ -213,6 +216,44 @@ final class CardViewModel: ObservableObject {
     }
 
     func movePinned(_ id: UUID, before target: UUID) { pinnedStore.move(id, before: target) }
+
+    // MARK: Calculator
+
+    /// The result of the current query when it is a calculation, otherwise nil.
+    var calculation: String? {
+        Calculator.evaluate(query)
+    }
+
+    // MARK: Workspace switching and transfer
+
+    /// Switches to the workspace at a zero-based position. Driven by ⌘1 to ⌘9.
+    func switchWorkspace(at index: Int) {
+        let workspaces = workspaceManager.workspaces
+        guard workspaces.indices.contains(index) else { return }
+        workspaceManager.switchToWorkspace(workspaces[index])
+        selectedIndex = 0
+    }
+
+    /// Adds the snapshot's workspaces. A workspace with the same name is merged into the
+    /// existing one, and paths that no longer exist on this Mac are skipped.
+    func importWorkspaces(_ export: WorkspaceExport) {
+        for snapshot in export.workspaces where !snapshot.name.trimmingCharacters(in: .whitespaces).isEmpty {
+            let target: Workspace
+            if let existing = workspaceManager.workspaces.first(where: { $0.name == snapshot.name }) {
+                target = existing
+            } else {
+                workspaceManager.createWorkspace(name: snapshot.name)
+                guard let created = workspaceManager.workspaces.last else { continue }
+                target = created
+            }
+            let urls = snapshot.paths
+                .map { URL(fileURLWithPath: $0) }
+                .filter { FileManager.default.fileExists(atPath: $0.path) }
+            for id in pinnedStore.pin(urls) {
+                workspaceManager.addPinnedItemID(id, to: target)
+            }
+        }
+    }
 
     // MARK: Lifecycle
 

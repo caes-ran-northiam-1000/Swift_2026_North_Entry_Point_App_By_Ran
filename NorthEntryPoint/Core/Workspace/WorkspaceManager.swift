@@ -21,9 +21,10 @@ final class WorkspaceManager: ObservableObject {
     @Published var workspaces: [Workspace] = []
     @Published var currentWorkspaceID: UUID?
 
-    private let userDefaults = UserDefaults.standard
+    private let userDefaults: UserDefaults
 
-    init() {
+    init(userDefaults: UserDefaults = .standard) {
+        self.userDefaults = userDefaults
         loadWorkspaces()
         loadCurrentWorkspace()
 
@@ -58,6 +59,8 @@ final class WorkspaceManager: ObservableObject {
     func deleteWorkspace(_ workspace: Workspace) {
         guard workspaces.count > 1 else { return } // Don't allow deleting the last workspace
 
+        let orphanedPinIDs = workspace.pinnedItemIDs
+
         // If deleting current workspace, switch to another
         if workspace.id == currentWorkspaceID {
             currentWorkspaceID = workspaces.first(where: { $0.id != workspace.id })?.id
@@ -65,6 +68,13 @@ final class WorkspaceManager: ObservableObject {
         }
 
         workspaces.removeAll { $0.id == workspace.id }
+
+        // Keep the deleted workspace's pins reachable by moving them to the current workspace
+        if let index = workspaces.firstIndex(where: { $0.id == currentWorkspaceID }) {
+            for id in orphanedPinIDs where !workspaces[index].pinnedItemIDs.contains(id) {
+                workspaces[index].pinnedItemIDs.append(id)
+            }
+        }
         saveWorkspaces()
     }
 

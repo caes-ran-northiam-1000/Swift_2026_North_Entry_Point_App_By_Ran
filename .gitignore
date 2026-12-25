@@ -1,4 +1,4 @@
 build/
 *.xcodeproj/xcuserdata/
+*.dmg
 .DS_Store
-*.xcworkspace/

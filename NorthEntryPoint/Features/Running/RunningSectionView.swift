@@ -10,7 +10,7 @@ struct RunningSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Running")
+            SectionHeader(title: "Running", count: viewModel.running.count)
 
             if viewModel.running.isEmpty {
                 Text("No matching apps")
@@ -100,6 +100,7 @@ struct RunningAppCardView: View {
         .contextMenu {
             if let url = app.bundleURL {
                 Button("Show in Finder") { AppActions.reveal(url) }
+                Button("Pin to Card") { viewModel.pin([url]) }
             }
             Button("Hide") { viewModel.hide(app) }
             Button("Quit") { viewModel.quit(app) }

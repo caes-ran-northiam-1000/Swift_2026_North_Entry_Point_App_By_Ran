@@ -22,14 +22,24 @@ final class PinnedStore: ObservableObject {
             .appendingPathComponent("pinned.json")
     }
 
-    /// Adds URLs to the end of the list, skipping any already pinned.
-    func pin(_ urls: [URL]) {
+    /// Adds URLs to the end of the list. Returns the id of each URL's pinned item,
+    /// whether it was just added or was already pinned.
+    @discardableResult
+    func pin(_ urls: [URL]) -> [UUID] {
+        var ids: [UUID] = []
         var changed = false
-        for url in urls where !items.contains(where: { $0.path == url.path }) {
-            items.append(PinnedItem(url: url))
-            changed = true
+        for url in urls {
+            if let existing = items.first(where: { $0.path == url.path }) {
+                ids.append(existing.id)
+            } else {
+                let item = PinnedItem(url: url)
+                items.append(item)
+                ids.append(item.id)
+                changed = true
+            }
         }
         if changed { save() }
+        return ids
     }
 
     func remove(_ id: UUID) {
